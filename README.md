@@ -30,7 +30,7 @@ og doctor
 ```
 
 - **.NET:** Microsoft official `dotnet-install.ps1`, latest LTS SDK, with persistent user DOTNET_ROOT and PATH.
-- **Git, Node.js, Python, VS Code, 7-Zip, PowerShell:** Windows Package Manager (winget), using exact package IDs and silent installs. Install Microsoft's App Installer if winget is unavailable.
+- **Git:** winget when available, otherwise the official Git for Windows release installer. **Node.js, Python, VS Code, 7-Zip, PowerShell:** Windows Package Manager (winget), using exact package IDs and silent installs. Install Microsoft's App Installer if winget is unavailable for these packages.
 
 After installing, open a new terminal and verify with `dotnet --version`, `git --version`, `node --version`, or `python --version`.
 
