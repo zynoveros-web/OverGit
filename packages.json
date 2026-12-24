@@ -1,6 +1,6 @@
 {
   "name": "OverGit",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "platform": "windows",
   "command": "og",
   "bootstrap": "setup.ps1",
@@ -11,7 +11,8 @@
     },
     "git": {
       "method": "winget",
-      "id": "Git.Git"
+      "id": "Git.Git",
+      "fallback": "Official Git for Windows release with Authenticode verification"
     },
     "node": {
       "method": "winget",
@@ -42,5 +43,14 @@
     "checksum": "optional SHA-256",
     "autoExecute": false
   },
-  "notes": "PowerShell parser fixes; list output uses structured objects."
+  "notes": "PowerShell parser fixes; list output uses structured objects.",
+  "dotnet": {
+    "method": "Microsoft dotnet-install.ps1",
+    "channel": "LTS",
+    "installDir": "%LOCALAPPDATA%\\OverGit\\tools\\dotnet"
+  },
+  "diagnostics": {
+    "log": "%LOCALAPPDATA%\\OverGit\\logs\\overgit.log",
+    "command": "og doctor"
+  }
 }
