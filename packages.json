@@ -1,19 +1,45 @@
 {
   "name": "OverGit",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "platform": "windows",
-  "runtime_requirements": ["Windows PowerShell 5.1", "Internet connection"],
-  "features": {
-    "direct_downloads": {
-      "protocols": ["https", "http"],
-      "checksum": "optional SHA-256 verification",
-      "overwrite": "requires explicit -Force",
-      "execution": "never automatic"
+  "command": "og",
+  "bootstrap": "setup.ps1",
+  "packages": {
+    "dotnet": {
+      "method": "Microsoft dotnet-install.ps1",
+      "channel": "LTS"
+    },
+    "git": {
+      "method": "winget",
+      "id": "Git.Git"
+    },
+    "node": {
+      "method": "winget",
+      "id": "OpenJS.NodeJS.LTS"
+    },
+    "python": {
+      "method": "winget",
+      "id": "Python.Python.3.14"
+    },
+    "vscode": {
+      "method": "winget",
+      "id": "Microsoft.VisualStudioCode"
+    },
+    "sevenzip": {
+      "method": "winget",
+      "id": "7zip.7zip"
+    },
+    "powershell": {
+      "method": "winget",
+      "id": "Microsoft.PowerShell"
     }
   },
-  "tools": {
-    "node": {"display_name":"Node.js","channel":"latest-lts","source":"https://nodejs.org/dist/index.json","installer":"official-x64-msi","checksum":"official-SHASUMS256.txt"},
-    "npm": {"display_name":"npm","channel":"bundled-with-node","source":"https://nodejs.org/dist/index.json","installer":"installed-with-node"},
-    "git": {"display_name":"Git for Windows","channel":"latest","source":"https://api.github.com/repos/git-for-windows/git/releases/latest","installer":"official-x64-exe","checksum":"GitHub-release-digest-when-published"}
+  "downloads": {
+    "protocols": [
+      "https",
+      "http"
+    ],
+    "checksum": "optional SHA-256",
+    "autoExecute": false
   }
 }
