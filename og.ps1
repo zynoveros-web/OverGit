@@ -18,6 +18,11 @@ function Set-UserPath([string]$Folder){
  }
  if(-not (($env:Path -split ";") | Where-Object {$_.TrimEnd("\") -ieq $Folder.TrimEnd("\")})){$env:Path="$Folder;$env:Path"}
 }
+function Refresh-ProcessPath{
+ $machine=[Environment]::GetEnvironmentVariable("Path","Machine")
+ $user=[Environment]::GetEnvironmentVariable("Path","User")
+ $env:Path=(@($machine,$user) | Where-Object {$_}) -join ";"
+}
 function Find-Winget{
  $w=Get-Command winget.exe -ErrorAction SilentlyContinue
  if($w){return $w.Source}
@@ -29,6 +34,7 @@ function Run-Winget([string]$Id){
  Say "Installing $Id with Windows Package Manager..."
  & $winget install --id $Id --exact --silent --accept-package-agreements --accept-source-agreements
  if($LASTEXITCODE -ne 0){Die "winget failed for $Id (exit code $LASTEXITCODE). Run 'og doctor' and check winget sources."}
+ Refresh-ProcessPath
  OK "$Id installed.";return $true
 }
 function Get-Hash([string]$File){(Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash.ToLowerInvariant()}
