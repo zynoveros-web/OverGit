@@ -1,52 +1,65 @@
 # OverGit
 
-<p align="center">
-  <img src="assets/overgit-icon.svg" alt="OverGit OG logo" width="160">
-</p>
-<p align="center"><strong>Download. Install. More.</strong></p>
+<p align="center"><img src="assets/overgit-icon.svg" alt="OverGit OG logo" width="140"></p>
+<p align="center"><strong>One command. Your development environment.</strong></p>
 
-OverGit is a standalone Windows installer and file downloader. It starts with built-in Windows PowerShell 5.1, so it does not require Node.js, npm, Git, or another package manager to run.
+OverGit is a Windows command-line installer. Install it once, then use `og` from PowerShell or Command Prompt. It does not need Node.js, npm, or Git to bootstrap itself.
 
-## Quick start
+## 1. Install OverGit (one time)
 
-Download `overgit.ps1`, open PowerShell in its folder, and run:
+Open PowerShell and paste:
 
 ```powershell
-.\overgit.ps1 help
-.\overgit.ps1 list
-.\overgit.ps1 install node
-.\overgit.ps1 install git
+irm https://raw.githubusercontent.com/zynoveros-web/OverGit/main/setup.ps1 | iex
 ```
 
-## Download a file from a URL
+This installs OverGit under `%LOCALAPPDATA%\OverGit`, creates the `og` command, and adds its bin folder to your user PATH. Open a new terminal if PATH has not refreshed.
+
+## 2. Install software
 
 ```powershell
-.\overgit.ps1 download -Url "https://example.com/archive.zip" -OutputPath ".\archive.zip"
+og help
+og list
+og install dotnet
+og install git
+og install node
+og install python
+og install vscode
+og install 7zip
+og doctor
 ```
 
-Verify a publisher-provided SHA-256 checksum:
+- **.NET:** Microsoft official `dotnet-install.ps1`, latest LTS SDK, with persistent user DOTNET_ROOT and PATH.
+- **Git, Node.js, Python, VS Code, 7-Zip, PowerShell:** Windows Package Manager (winget), using exact package IDs and silent installs. Install Microsoft's App Installer if winget is unavailable.
+
+After installing, open a new terminal and verify with `dotnet --version`, `git --version`, `node --version`, or `python --version`.
+
+## 3. Download any file
 
 ```powershell
-.\overgit.ps1 download -Url "https://example.com/tool.zip" -OutputPath ".\tool.zip" -Sha256 "64_HEX_CHARACTERS_HERE"
+og download -Url "https://example.com/archive.zip" -Output ".\archive.zip"
 ```
 
-Use `-Force` only when you intentionally want to replace an existing destination file. OverGit downloads to a temporary file first, checks it, and then moves it into place. It never runs arbitrary downloaded files automatically.
+Optional checksum:
 
-**Security:** HTTPS is recommended. HTTP URLs are allowed but produce a warning because they do not protect the download from modification in transit. If no checksum is supplied, OverGit reports that integrity was not independently verified.
+```powershell
+og download -Url "https://example.com/tool.zip" -Output ".\tool.zip" -Sha256 "64_HEX_CHARACTERS_HERE"
+```
 
-## Install developer tools
+HTTPS is recommended. Without a checksum, publisher integrity is not independently verified. Downloads are never automatically executed. Existing files are not overwritten unless `-Force` is supplied.
 
-| Command | Description |
-| --- | --- |
-| `.\overgit.ps1 install node` | Install latest Node.js LTS |
-| `.\overgit.ps1 install npm` | Ensure Node.js is installed (npm is bundled) |
-| `.\overgit.ps1 install git` | Install Git for Windows |
-| `.\overgit.ps1 download ...` | Download a file from an HTTP(S) URL |
+## Commands
 
-Node.js downloads are checked against the official SHA-256 manifest. Git downloads are checked against the SHA-256 digest returned by GitHub's release API when available. Machine-wide installers may require administrator rights.
+| Command | Purpose |
+|---|---|
+| `og install <package>` | Install a supported package |
+| `og list` | List supported packages |
+| `og download ...` | Download a file |
+| `og doctor` | Diagnose PATH and installed commands |
+| `og version` | Show version |
 
-## Current scope
+## Current limitations
 
-OverGit 0.2.0 is Windows-first. A graphical app, signed catalog, version pinning, upgrades, uninstall, resumable downloads, and Linux/macOS support are future milestones. This release has not yet been runtime-tested on Windows; review the script before running it.
+OverGit 0.3.0 is Windows-first. The package catalog is explicit: arbitrary URLs can be downloaded, but software installation requires a trusted package source and known installer method. Most catalog packages currently use winget; .NET uses Microsoft's official installer script. This release has not yet been runtime-tested on Windows, so it needs testing on clean Windows 10/11 machines before being called production-ready.
 
-[GitHub repository](https://github.com/zynoveros-web/OverGit)
+[Repository](https://github.com/zynoveros-web/OverGit)
