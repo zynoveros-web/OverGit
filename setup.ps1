@@ -1,23 +1,24 @@
-# One-time OverGit setup. Run:
-# irm https://raw.githubusercontent.com/zynoveros-web/OverGit/main/setup.ps1 | iex
+# OverGit bootstrapper 0.4.0
 $ErrorActionPreference="Stop"
-$base="https://raw.githubusercontent.com/zynoveros-web/OverGit/main"
 try{[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12}catch{}
-$ogRoot=Join-Path $env:LOCALAPPDATA "OverGit"
-$bin=Join-Path $ogRoot "bin"
+$base="https://raw.githubusercontent.com/zynoveros-web/OverGit/main"
+$root=Join-Path $env:LOCALAPPDATA "OverGit"
+$bin=Join-Path $root "bin"
 New-Item -ItemType Directory -Path $bin -Force|Out-Null
-Write-Host "[OverGit] Installing the command..." -ForegroundColor Cyan
-Invoke-WebRequest -Uri "$base/og.ps1" -OutFile (Join-Path $ogRoot "og.ps1") -UseBasicParsing
-$cmd='@echo off
-powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%LOCALAPPDATA%\OverGit\og.ps1" %*
-exit /b %ERRORLEVEL%'
-Set-Content -LiteralPath (Join-Path $bin "og.cmd") -Value $cmd -Encoding ASCII
-$userPath=[Environment]::GetEnvironmentVariable("Path","User");$entries=@()
-if($userPath){$entries=@($userPath -split ";" | Where-Object {$_})}
-if(-not ($entries | Where-Object {$_.TrimEnd("\") -ieq $bin.TrimEnd("\")})){
- $entries+=$bin;[Environment]::SetEnvironmentVariable("Path",($entries -join ";"),"User")
-}
-if(-not (($env:Path -split ";") | Where-Object {$_.TrimEnd("\") -ieq $bin.TrimEnd("\")})){$env:Path="$bin;$env:Path"}
-Write-Host "[  OK  ] OverGit installed at $ogRoot" -ForegroundColor Green
-Write-Host "[  OK  ] 'og' is ready in this PowerShell session. Open a new terminal for future sessions." -ForegroundColor Green
-Write-Host "Try: og help"
+$tmp=Join-Path $env:TEMP ("og-bootstrap-"+[guid]::NewGuid().ToString("N")+".ps1")
+try{
+ Write-Host "[OverGit] Downloading current installer..." -ForegroundColor Cyan
+ Invoke-WebRequest -Uri ($base+"/og.ps1") -OutFile $tmp -UseBasicParsing
+ if((Get-Item $tmp).Length -lt 1000){throw "Downloaded CLI file is unexpectedly small."}
+ $target=Join-Path $root "og.ps1"
+ Move-Item -LiteralPath $tmp -Destination $target -Force
+ $shim="@echo off`r`npowershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File `"%LOCALAPPDATA%\OverGit\og.ps1`" %*`r`nexit /b %ERRORLEVEL%`r`n"
+ Set-Content -LiteralPath (Join-Path $bin "og.cmd") -Value $shim -Encoding ASCII
+ $old=[Environment]::GetEnvironmentVariable("Path","User");$parts=@();if($old){$parts=@($old -split ";"|Where-Object{$_})};$has=$false;foreach($p in $parts){if($p.TrimEnd("\") -ieq $bin.TrimEnd("\")){$has=$true}};if(-not $has){$parts+=$bin;[Environment]::SetEnvironmentVariable("Path",($parts -join ";"),"User")}
+ if(-not (($env:Path -split ";")|Where-Object{$_.TrimEnd("\") -ieq $bin.TrimEnd("\")})){$env:Path=$bin+";"+$env:Path}
+ Write-Host "[  OK  ] OverGit CLI installed." -ForegroundColor Green
+ Write-Host ("Location: "+$target)
+ Write-Host "Run: og help"
+ Write-Host "If og is not recognized, close and reopen PowerShell."
+ & $target version
+}finally{if(Test-Path $tmp){Remove-Item $tmp -Force -ErrorAction SilentlyContinue}}
