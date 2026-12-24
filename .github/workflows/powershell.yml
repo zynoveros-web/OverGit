@@ -14,23 +14,23 @@ jobs:
       - name: Parse PowerShell scripts
         shell: pwsh
         run: |
-          $files = @("og.ps1", "setup.ps1", "overgit.ps1")
+          $files = @('og.ps1', 'setup.ps1', 'overgit.ps1')
           foreach ($file in $files) {
             $tokens = $null
             $errors = $null
             [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD $file), [ref]$tokens, [ref]$errors) | Out-Null
             if ($errors.Count -gt 0) {
-              $errors | ForEach-Object { Write-Error "$file : $($_.Message) at $($_.Extent.StartLineNumber):$($_.Extent.StartColumnNumber)" }
-              throw "PowerShell parser errors found in $file"
+              $errors | ForEach-Object { Write-Error ($file + ': ' + $_.Message) }
+              throw ('Parser errors in ' + $file)
             }
-            Write-Host "Parsed $file successfully"
+            Write-Host ('Parsed ' + $file)
           }
       - name: Smoke test CLI
         shell: powershell
         run: |
           & .\og.ps1 version
-          if ($LASTEXITCODE -ne 0) { throw "version command failed" }
+          if (-not $?) { throw 'version command failed' }
           & .\og.ps1 help
-          if ($LASTEXITCODE -ne 0) { throw "help command failed" }
+          if (-not $?) { throw 'help command failed' }
           & .\og.ps1 list
-          if ($LASTEXITCODE -ne 0) { throw "list command failed" }
+          if (-not $?) { throw 'list command failed' }
