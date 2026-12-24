@@ -1,6 +1,6 @@
 {
   "name": "OverGit",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "platform": "windows",
   "command": "og",
   "bootstrap": "setup.ps1",
@@ -41,5 +41,6 @@
     ],
     "checksum": "optional SHA-256",
     "autoExecute": false
-  }
+  },
+  "notes": "PowerShell parser fixes; list output uses structured objects."
 }
