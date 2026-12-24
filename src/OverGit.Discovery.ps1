@@ -77,11 +77,10 @@ function InstallOGDiscovered([string]$Target) {
   }
   $winget=Get-Command winget.exe -ErrorAction SilentlyContinue
   if($winget){
-    & $winget.Source search --query $Target
-    if($LASTEXITCODE -eq 0){
-      $answer=Read-Host "Install an exact package ID from the results with 'og install <ID>'? Search GitHub too? (Y/n)"
-      if($answer -match '^(n|no)$'){return}
-    }
+    Write-Host "[OverGit] Trying exact name in the Windows package catalog..." -ForegroundColor Cyan
+    & $winget.Source install --name $Target --exact --silent --accept-package-agreements --accept-source-agreements
+    if($LASTEXITCODE -eq 0){Write-Host "[  OK  ] Installed from winget." -ForegroundColor Green;return}
+    Write-Host "[OverGit] No exact winget install succeeded; searching GitHub releases..." -ForegroundColor Yellow
   }
   InstallOGGitHub $Target
 }
