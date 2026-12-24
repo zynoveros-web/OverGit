@@ -1,6 +1,6 @@
 {
   "name": "OverGit",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "platform": "windows",
   "command": "og",
   "bootstrap": "setup.ps1",
@@ -71,5 +71,29 @@
     }
   ],
   "installSyntax": "og install <package-id-or-exact-name> [-Source winget|choco|scoop]",
-  "searchSyntax": "og search <query>"
+  "searchSyntax": "og search <query>",
+  "engine": {
+    "discovery": [
+      "winget",
+      "GitHub repository search",
+      "GitHub latest releases",
+      "direct HTTP(S) asset URLs"
+    ],
+    "supportedReleaseAssets": [
+      ".msi",
+      ".zip",
+      ".exe"
+    ],
+    "security": {
+      "requireAuthenticodeForMsi": true,
+      "requireAuthenticodeAndConfirmationForExe": true,
+      "executeZipContents": false,
+      "executeSourceCode": false
+    },
+    "upgrades": {
+      "wingetPackage": "og upgrade PACKAGE_ID",
+      "allWingetPackages": "og upgrade --all",
+      "githubReleaseTracking": "planned"
+    }
+  }
 }
