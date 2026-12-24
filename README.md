@@ -58,7 +58,7 @@ Built-in shortcuts remain for .NET, Git, Node.js, Python, VS Code, 7-Zip, and Po
 og search firefox
 ```
 
-Search queries the winget catalog and GitHub repository search. For GitHub projects, OverGit asks you to choose the exact repository and then inspects its latest published release.
+Search queries the winget catalog and GitHub repository search. For GitHub projects, OverGit asks you to choose the exact repository and inspects its latest published release. It only treats signed Windows MSI/EXE assets as installers, runs the installer, waits for completion, and checks Windows' installed-app registry. ZIP/source archives are not reported as installed apps.
 
 ## GitHub and direct-source discovery
 
@@ -69,7 +69,7 @@ og install https://github.com/owner/repository
 og install https://downloads.example.com/app.msi
 ```
 
-For a name, OverGit first attempts an exact Windows package catalog install, then searches GitHub if that fails. For GitHub repositories, it inspects the latest release and lets you choose among MSI, ZIP, or EXE assets. ZIP files are extracted as portable packages. MSI files require a valid Authenticode signature before installation. EXE files require a valid signature and explicit user confirmation before they are launched. Repositories without published release assets are reported as source-only; OverGit does not guess build commands or execute arbitrary setup scripts.
+For a name, OverGit first attempts an exact Windows package catalog install, then searches GitHub if that fails. For GitHub repositories, it inspects the latest release and lets you choose a signed MSI or EXE installer. It runs the installer interactively, waits for it to finish, and checks the Windows uninstall registry for the application. ZIP files and source archives are not treated as installed apps. Repositories without published Windows installers are reported as unsupported until build-system support is added.
 
 ## Upgrades
 
@@ -106,6 +106,6 @@ Log: `%LOCALAPPDATA%\OverGit\logs\overgit.log`
 
 "Any package" means any compatible package available through a supported package manager—not literally every app or every operating system. Package availability, architecture, licensing, administrator rights, and publisher installer behavior still apply. OverGit does not bypass publisher checks or execute arbitrary downloads automatically.
 
-OverGit 0.6.0 supports Windows PowerShell 5.1 and PowerShell 7. The Windows Actions workflow parses scripts and smoke-tests core commands on every push and pull request.
+OverGit 0.7.0 supports Windows PowerShell 5.1 and PowerShell 7. The Windows Actions workflow parses scripts and smoke-tests core commands on every push and pull request.
 
 [Repository](https://github.com/zynoveros-web/OverGit)
