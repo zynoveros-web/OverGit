@@ -1,6 +1,10 @@
 # OverGit
 
-**One installer. A universe of tools.**
+<p align="center">
+  <img src="assets/overgit-icon.svg" alt="OverGit OG logo" width="160">
+</p>
+
+<p align="center"><strong>One installer. A universe of tools.</strong></p>
 
 OverGit bootstraps developer tools directly from official distribution sources. The first release targets Windows and runs on built-in Windows PowerShell 5.1. It does not require Node.js, npm, Git, or a third-party package manager to run.
 
