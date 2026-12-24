@@ -1,6 +1,6 @@
 {
   "name": "OverGit",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "platform": "windows",
   "command": "og",
   "bootstrap": "setup.ps1",
@@ -52,5 +52,24 @@
   "diagnostics": {
     "log": "%LOCALAPPDATA%\\OverGit\\logs\\overgit.log",
     "command": "og doctor"
-  }
+  },
+  "packageManagers": [
+    {
+      "name": "winget",
+      "priority": 1,
+      "availability": "Windows App Installer"
+    },
+    {
+      "name": "chocolatey",
+      "priority": 2,
+      "availability": "Existing choco installation"
+    },
+    {
+      "name": "scoop",
+      "priority": 3,
+      "availability": "Existing scoop installation"
+    }
+  ],
+  "installSyntax": "og install <package-id-or-exact-name> [-Source winget|choco|scoop]",
+  "searchSyntax": "og search <query>"
 }
