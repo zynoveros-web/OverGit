@@ -3,41 +3,62 @@
 <p align="center"><strong>OVERGIT</strong></p>
 <p align="center">One command. Your development environment.</p>
 
-OverGit is a Windows-first software installer and file downloader. It bootstraps itself without requiring Git, Node.js, or npm.
+OverGit is a Windows-first package installer front end. It can install packages from multiple package catalogs without requiring Git, Node.js, or npm to bootstrap OverGit itself.
 
 ## Install OverGit
 
-Open PowerShell and run:
+Open PowerShell:
 
 ```powershell
 irm https://raw.githubusercontent.com/zynoveros-web/OverGit/main/setup.ps1 | iex
 ```
 
-The bootstrapper installs the CLI under `%LOCALAPPDATA%\OverGit`, creates a global `og` command shim, updates the user PATH, and runs a version check.
+The bootstrapper installs the CLI under `%LOCALAPPDATA%\OverGit`, creates the global `og` command, and updates the user PATH. Reopen the terminal if `og` is not recognized.
 
-If `og` is not recognized, close and reopen the terminal.
-
-## Install software
+## Install packages
 
 ```powershell
-og help
-og list
+og search firefox
+og install Firefox
+og install Google.Chrome
+og install Microsoft.VisualStudioCode
+og install 7zip.7zip
 og install dotnet
 og install git
-og install node
-og install python
-og install vscode
-og install 7zip
 og doctor
 ```
 
-### Installer methods
+OverGit accepts either a package ID (for example `Google.Chrome`) or an exact package name (for example `Firefox`). Unknown names are no longer rejected by a hard-coded allowlist.
 
-- **.NET SDK:** Microsoft's official `dotnet-install.ps1`, latest LTS channel, installed under the OverGit tools directory with persistent user DOTNET_ROOT and PATH.
-- **Git for Windows:** winget when available; otherwise the official Git for Windows GitHub release. The fallback verifies the installer's Authenticode signature before running it.
-- **Node.js, Python, VS Code, 7-Zip, PowerShell 7:** Windows Package Manager (winget), using exact package IDs. These packages require Microsoft's App Installer / winget.
+### Package sources
 
-After installation, open a new terminal if needed and verify using the program's own version command.
+OverGit can use these package managers when they are installed:
+
+| Source | Command | Notes |
+|---|---|---|
+| Windows Package Manager | `winget` | Preferred default; broad Windows catalog |
+| Chocolatey | `choco` | Uses existing Chocolatey installation |
+| Scoop | `scoop` | Uses existing Scoop installation |
+
+Choose a source explicitly:
+
+```powershell
+og install Firefox -Source winget
+og install git -Source choco
+og install ripgrep -Source scoop
+```
+
+Without `-Source`, OverGit tries available package managers in this order: winget, Chocolatey, then Scoop. A failed source is logged and the next available source is tried. OverGit does not silently install another package manager on your behalf.
+
+Built-in shortcuts remain for .NET, Git, Node.js, Python, VS Code, 7-Zip, and PowerShell 7. .NET uses Microsoft's official LTS installer; Git uses winget or a signed official Git for Windows installer.
+
+## Search the catalog
+
+```powershell
+og search firefox
+```
+
+Search currently queries the winget catalog. Use the exact package ID from the results for the most reliable install.
 
 ## Download files
 
@@ -51,20 +72,20 @@ Optional SHA-256 verification:
 og download -Url "https://example.com/tool.zip" -Output ".\tool.zip" -Sha256 "PUT_64_HEX_CHARACTERS_HERE"
 ```
 
-Only HTTP and HTTPS URLs are accepted. HTTPS is recommended. Without a supplied checksum, publisher integrity is not independently verified. Downloaded files are never executed automatically. Existing files are not overwritten unless `-Force` is supplied.
+Only HTTP and HTTPS are accepted. Downloads are never executed automatically. Existing files are not overwritten unless `-Force` is supplied.
 
-## Diagnostics and logs
+## Diagnostics
 
 ```powershell
 og doctor
 ```
 
-Log file: `%LOCALAPPDATA%\OverGit\logs\overgit.log`
+Log: `%LOCALAPPDATA%\OverGit\logs\overgit.log`
 
-## Current scope
+## Scope and safety
 
-OverGit 0.4.0 supports Windows PowerShell 5.1 and PowerShell 7. The package catalog is intentionally explicit: downloading an arbitrary file is supported, but installing arbitrary software requires a trusted source, known installer behavior, and verification. Node.js, Python, VS Code, 7-Zip, and PowerShell 7 currently rely on winget.
+"Any package" means any compatible package available through a supported package manager—not literally every app or every operating system. Package availability, architecture, licensing, administrator rights, and publisher installer behavior still apply. OverGit does not bypass publisher checks or execute arbitrary downloads automatically.
 
-A Windows GitHub Actions workflow checks PowerShell syntax and smoke-tests the CLI on every push and pull request. This is not a substitute for testing real software installations on a clean Windows PC.
+OverGit 0.5.0 supports Windows PowerShell 5.1 and PowerShell 7. The Windows Actions workflow parses scripts and smoke-tests core commands on every push and pull request.
 
 [Repository](https://github.com/zynoveros-web/OverGit)
