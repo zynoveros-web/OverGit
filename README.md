@@ -3,7 +3,7 @@
 <p align="center"><strong>OVERGIT</strong></p>
 <p align="center">One command. Your development environment.</p>
 
-OverGit is a Windows-first package installer front end. It can install packages from multiple package catalogs without requiring Git, Node.js, or npm to bootstrap OverGit itself.
+OverGit is a Windows-first software discovery and installation engine. It can search Windows package catalogs and GitHub repositories, inspect published release assets, download compatible Windows packages, and install or extract supported formats. OverGit itself requires no Git, Node.js, or npm.
 
 ## Install OverGit
 
@@ -58,7 +58,27 @@ Built-in shortcuts remain for .NET, Git, Node.js, Python, VS Code, 7-Zip, and Po
 og search firefox
 ```
 
-Search currently queries the winget catalog. Use the exact package ID from the results for the most reliable install.
+Search queries the winget catalog and GitHub repository search. For GitHub projects, OverGit asks you to choose the exact repository and then inspects its latest published release.
+
+## GitHub and direct-source discovery
+
+```powershell
+og install blender
+og install owner/repository
+og install https://github.com/owner/repository
+og install https://downloads.example.com/app.msi
+```
+
+For a name, OverGit first attempts an exact Windows package catalog install, then searches GitHub if that fails. For GitHub repositories, it inspects the latest release and lets you choose among MSI, ZIP, or EXE assets. ZIP files are extracted as portable packages. MSI files require a valid Authenticode signature before installation. EXE files require a valid signature and explicit user confirmation before they are launched. Repositories without published release assets are reported as source-only; OverGit does not guess build commands or execute arbitrary setup scripts.
+
+## Upgrades
+
+```powershell
+og upgrade PACKAGE_ID
+og upgrade --all
+```
+
+Upgrade currently delegates to winget for installed catalog packages. GitHub release tracking and per-app upgrade channels are planned next.
 
 ## Download files
 
@@ -86,6 +106,6 @@ Log: `%LOCALAPPDATA%\OverGit\logs\overgit.log`
 
 "Any package" means any compatible package available through a supported package manager—not literally every app or every operating system. Package availability, architecture, licensing, administrator rights, and publisher installer behavior still apply. OverGit does not bypass publisher checks or execute arbitrary downloads automatically.
 
-OverGit 0.5.0 supports Windows PowerShell 5.1 and PowerShell 7. The Windows Actions workflow parses scripts and smoke-tests core commands on every push and pull request.
+OverGit 0.6.0 supports Windows PowerShell 5.1 and PowerShell 7. The Windows Actions workflow parses scripts and smoke-tests core commands on every push and pull request.
 
 [Repository](https://github.com/zynoveros-web/OverGit)
