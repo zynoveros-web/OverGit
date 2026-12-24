@@ -1,8 +1,16 @@
 {
   "name": "OverGit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "platform": "windows",
   "runtime_requirements": ["Windows PowerShell 5.1", "Internet connection"],
+  "features": {
+    "direct_downloads": {
+      "protocols": ["https", "http"],
+      "checksum": "optional SHA-256 verification",
+      "overwrite": "requires explicit -Force",
+      "execution": "never automatic"
+    }
+  },
   "tools": {
     "node": {"display_name":"Node.js","channel":"latest-lts","source":"https://nodejs.org/dist/index.json","installer":"official-x64-msi","checksum":"official-SHASUMS256.txt"},
     "npm": {"display_name":"npm","channel":"bundled-with-node","source":"https://nodejs.org/dist/index.json","installer":"installed-with-node"},
