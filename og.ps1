@@ -1,139 +1,32 @@
-# OverGit 0.3.1 - Windows PowerShell 5.1
+# OverGit 0.4.0 - Windows PowerShell 5.1+
 [CmdletBinding()]
 param(
- [Parameter(Position=0)][string]$Command = "help",
+ [Parameter(Position=0)][string]$Command="help",
  [Parameter(Position=1)][string]$Package,
  [string]$Url, [string]$Output, [string]$Sha256, [switch]$Force
 )
-$ErrorActionPreference = "Stop"
-$script:OGVersion = "0.3.1"
-$script:OGHome = Join-Path $env:LOCALAPPDATA "OverGit"
-$script:OGTools = Join-Path $script:OGHome "tools"
-function Say([string]$Message) { Write-Host "[OverGit] $Message" -ForegroundColor Cyan }
-function Good([string]$Message) { Write-Host "[  OK  ] $Message" -ForegroundColor Green }
-function Warn([string]$Message) { Write-Host "[ WARN ] $Message" -ForegroundColor Yellow }
-function Fail([string]$Message) { throw $Message }
-function SetTls { try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch {} }
-function RefreshPath {
- $machine = [Environment]::GetEnvironmentVariable("Path","Machine")
- $user = [Environment]::GetEnvironmentVariable("Path","User")
- $env:Path = (@($machine,$user) | Where-Object { $_ }) -join ";"
-}
-function AddUserPath([string]$Folder) {
- $old = [Environment]::GetEnvironmentVariable("Path","User")
- $items = @(); if ($old) { $items = @($old -split ";" | Where-Object { $_ }) }
- $exists = $false; foreach ($item in $items) { if ($item.TrimEnd("\") -ieq $Folder.TrimEnd("\")) { $exists = $true } }
- if (-not $exists) { $items += $Folder; [Environment]::SetEnvironmentVariable("Path",($items -join ";"),"User") }
- RefreshPath
-}
-function GetWinget {
- $cmd = Get-Command winget.exe -ErrorAction SilentlyContinue
- if ($cmd) { return $cmd.Source }
- $path = Join-Path $env:LOCALAPPDATA "Microsoft\WindowsApps\winget.exe"
- if (Test-Path -LiteralPath $path) { return $path }
- return $null
-}
-function InstallWingetPackage([string]$Id) {
- $winget = GetWinget
- if (-not $winget) { Fail "winget is not installed. Install Microsoft App Installer from the Microsoft Store, then retry." }
- Say "Installing $Id with Windows Package Manager..."
- & $winget install --id $Id --exact --silent --accept-package-agreements --accept-source-agreements
- if ($LASTEXITCODE -ne 0) { Fail "winget failed with exit code $LASTEXITCODE. Run og doctor for diagnostics." }
- RefreshPath
- Good "$Id installation completed."
-}
-function InstallDotNet {
- $dir = Join-Path $script:OGTools "dotnet"
- New-Item -ItemType Directory -Path $dir -Force | Out-Null
- $installer = Join-Path $env:TEMP ("og-dotnet-" + [guid]::NewGuid().ToString("N") + ".ps1")
- try {
-  Say "Downloading Microsoft dotnet-install script..."
-  Invoke-WebRequest -Uri "https://dot.net/v1/dotnet-install.ps1" -OutFile $installer -UseBasicParsing
-  Say "Installing latest .NET LTS SDK..."
-  & $installer -Channel LTS -InstallDir $dir
-  $exe = Join-Path $dir "dotnet.exe"
-  if (-not (Test-Path -LiteralPath $exe)) { Fail "The .NET installer finished but dotnet.exe was not found." }
-  [Environment]::SetEnvironmentVariable("DOTNET_ROOT",$dir,"User")
-  $env:DOTNET_ROOT = $dir
-  AddUserPath $dir
-  Good ".NET SDK installed."
-  & $exe --version
- } finally { if (Test-Path -LiteralPath $installer) { Remove-Item -LiteralPath $installer -Force -ErrorAction SilentlyContinue } }
-}
-function InstallPackage([string]$Name) {
- switch ($Name.ToLowerInvariant()) {
-  { $_ -in @("dotnet","dotnet-sdk","net","net-sdk") } { InstallDotNet; break }
-  "git" { InstallWingetPackage "Git.Git"; break }
-  { $_ -in @("node","nodejs") } { InstallWingetPackage "OpenJS.NodeJS.LTS"; break }
-  { $_ -in @("python","python3") } { InstallWingetPackage "Python.Python.3.14"; break }
-  { $_ -in @("vscode","code","visual-studio-code") } { InstallWingetPackage "Microsoft.VisualStudioCode"; break }
-  { $_ -in @("7zip","7-zip") } { InstallWingetPackage "7zip.7zip"; break }
-  { $_ -in @("powershell","pwsh") } { InstallWingetPackage "Microsoft.PowerShell"; break }
-  default { Fail "Unknown package. Run og list to see supported packages." }
- }
-}
-function DownloadFile {
- if (-not $Url) { Fail "Use: og download -Url URL -Output FILE" }
- if (-not $Output) { Fail "Choose a destination with -Output." }
- $uri = $null
- if (-not [Uri]::TryCreate($Url,[UriKind]::Absolute,[ref]$uri)) { Fail "Invalid URL." }
- if ($uri.Scheme -notin @("https","http")) { Fail "Only HTTP and HTTPS URLs are supported." }
- if ($Sha256 -and $Sha256 -notmatch "^[a-fA-F0-9]{64}$") { Fail "SHA256 must be exactly 64 hexadecimal characters." }
- $dest = [IO.Path]::GetFullPath($Output)
- if ((Test-Path -LiteralPath $dest) -and -not $Force) { Fail "File exists. Use -Force to replace it." }
- $parent = [IO.Path]::GetDirectoryName($dest)
- if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
- $temp = $dest + "." + [guid]::NewGuid().ToString("N") + ".part"
- try {
-  Say "Downloading from $($uri.Host)..."
-  Invoke-WebRequest -Uri $Url -OutFile $temp -UseBasicParsing
-  if (-not (Test-Path -LiteralPath $temp) -or (Get-Item -LiteralPath $temp).Length -eq 0) { Fail "Downloaded file is empty." }
-  $hash = (Get-FileHash -LiteralPath $temp -Algorithm SHA256).Hash.ToLowerInvariant()
-  if ($Sha256) { if ($hash -ne $Sha256.ToLowerInvariant()) { Fail "SHA256 verification failed." }; Good "SHA256 verified." } else { Warn "No checksum supplied; publisher integrity is not verified." }
-  if (Test-Path -LiteralPath $dest) { Remove-Item -LiteralPath $dest -Force }
-  Move-Item -LiteralPath $temp -Destination $dest
-  Good "Saved $dest"
- } finally { if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Force -ErrorAction SilentlyContinue } }
-}
-function ShowHelp {
- Write-Host ""
- Write-Host "OVERGIT $script:OGVersion" -ForegroundColor White
- Write-Host "og install PACKAGE       Install supported software"
- Write-Host "og list                  Show supported packages"
- Write-Host "og download              Download a file from HTTP or HTTPS"
- Write-Host "og doctor                Check installation and PATH"
- Write-Host "og version               Show version"
- Write-Host ""
-}
-function ShowList {
- $items = @(
-  [pscustomobject]@{Name="dotnet";Description=".NET SDK LTS"},
-  [pscustomobject]@{Name="git";Description="Git for Windows"},
-  [pscustomobject]@{Name="node";Description="Node.js LTS"},
-  [pscustomobject]@{Name="python";Description="Python"},
-  [pscustomobject]@{Name="vscode";Description="Visual Studio Code"},
-  [pscustomobject]@{Name="7zip";Description="7-Zip"},
-  [pscustomobject]@{Name="powershell";Description="PowerShell 7"}
- )
- foreach ($item in $items) { Write-Host ("{0,-12} {1}" -f $item.Name,$item.Description) }
-}
-function ShowDoctor {
- Write-Host "PowerShell: $($PSVersionTable.PSVersion)"
- Write-Host "OverGit home: $script:OGHome"
- foreach ($name in @("dotnet","git","node","python","code","winget")) {
-  $found = Get-Command $name -ErrorAction SilentlyContinue
-  if ($found) { Good "$name found: $($found.Source)" } else { Warn "$name not found on PATH" }
- }
-}
+$ErrorActionPreference="Stop"
+$script:OGVersion="0.4.0"
+$script:OGRoot=Join-Path $env:LOCALAPPDATA "OverGit"
+$script:OGTools=Join-Path $script:OGRoot "tools"
+$script:OGLog=Join-Path $script:OGRoot "logs"
+New-Item -ItemType Directory -Path $script:OGLog -Force | Out-Null
+function Log([string]$Message){$line="[{0}] {1}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"),$Message;Add-Content -LiteralPath (Join-Path $script:OGLog "overgit.log") -Value $line}
+function Say([string]$Message){Write-Host "[OverGit] $Message" -ForegroundColor Cyan;Log $Message}
+function Good([string]$Message){Write-Host "[  OK  ] $Message" -ForegroundColor Green;Log $Message}
+function Warn([string]$Message){Write-Host "[ WARN ] $Message" -ForegroundColor Yellow;Log ("WARN: "+$Message)}
+function Fail([string]$Message){Log ("ERROR: "+$Message);throw $Message}
+function SetTls{try{[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12}catch{}}
+function RefreshPath{$m=[Environment]::GetEnvironmentVariable("Path","Machine");$u=[Environment]::GetEnvironmentVariable("Path","User");$env:Path=(@($m,$u)|Where-Object{$_}) -join ";"}
+function AddUserPath([string]$Folder){$old=[Environment]::GetEnvironmentVariable("Path","User");$items=@();if($old){$items=@($old -split ";"|Where-Object{$_})};$found=$false;foreach($i in $items){if($i.TrimEnd("\") -ieq $Folder.TrimEnd("\")){$found=$true}};if(-not $found){$items+=$Folder;[Environment]::SetEnvironmentVariable("Path",($items -join ";"),"User")};RefreshPath}
+function GetWinget{$c=Get-Command winget.exe -ErrorAction SilentlyContinue;if($c){return $c.Source};$p=Join-Path $env:LOCALAPPDATA "Microsoft\WindowsApps\winget.exe";if(Test-Path -LiteralPath $p){return $p};return $null}
+function InstallWinget([string]$Id,[string]$Label){$w=GetWinget;if(-not $w){Fail "Windows Package Manager (winget) is missing. Install App Installer from Microsoft Store, then open a new terminal and retry."};Say ("Installing "+$Label+" using package "+$Id);& $w install --id $Id --exact --silent --accept-package-agreements --accept-source-agreements; $code=$LASTEXITCODE;if($code -ne 0){Fail ("winget failed with exit code "+$code+". Check internet access and run: winget source update")};RefreshPath;Good ($Label+" installer completed.");}
+function InstallDotNet{$dir=Join-Path $script:OGTools "dotnet";New-Item -ItemType Directory -Path $dir -Force|Out-Null;$file=Join-Path $env:TEMP ("og-dotnet-"+[guid]::NewGuid().ToString("N")+".ps1");try{Say "Downloading Microsoft official .NET installer";Invoke-WebRequest -Uri "https://dot.net/v1/dotnet-install.ps1" -OutFile $file -UseBasicParsing;$global:LASTEXITCODE=0;& $file -Channel LTS -InstallDir $dir;if($LASTEXITCODE -ne 0){Fail ("Microsoft .NET installer exited with code "+$LASTEXITCODE)};$exe=Join-Path $dir "dotnet.exe";if(-not(Test-Path -LiteralPath $exe)){Fail "The Microsoft installer did not create dotnet.exe. Check the log and network connection."};[Environment]::SetEnvironmentVariable("DOTNET_ROOT",$dir,"User");$env:DOTNET_ROOT=$dir;AddUserPath $dir;Good ".NET SDK installed";& $exe --version}finally{if(Test-Path $file){Remove-Item $file -Force -ErrorAction SilentlyContinue}}}
+function InstallGit{$w=GetWinget;if($w){InstallWinget "Git.Git" "Git for Windows";return};Say "winget unavailable; fetching Git for Windows from its official GitHub releases";$headers=@{"User-Agent"="OverGit/$script:OGVersion";"Accept"="application/vnd.github+json"};$release=Invoke-RestMethod -Uri "https://api.github.com/repos/git-for-windows/git/releases/latest" -Headers $headers;$asset=$release.assets|Where-Object{$_.name -match "^Git-.*-64-bit\.exe$"}|Select-Object -First 1;if(-not $asset){Fail "No 64-bit Git installer found in the official release."};$tmp=Join-Path $env:TEMP ("og-git-"+[guid]::NewGuid().ToString("N")+".exe");try{Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $tmp -UseBasicParsing -Headers @{"User-Agent"="OverGit/$script:OGVersion"};$sig=Get-AuthenticodeSignature -FilePath $tmp;if($sig.Status -ne "Valid"){Fail ("Git installer signature is not valid: "+$sig.Status+". Refusing to execute.")};Say "Verified signed Git installer; starting silent setup";$p=Start-Process -FilePath $tmp -ArgumentList @("/VERYSILENT","/NORESTART","/NOCANCEL","/SP-") -Wait -PassThru;if($p.ExitCode -ne 0){Fail ("Git setup exited with code "+$p.ExitCode)};$git=Join-Path $env:ProgramFiles "Git\cmd";if(Test-Path $git){AddUserPath $git};RefreshPath;$g=Get-Command git -ErrorAction SilentlyContinue;if($g){& git --version;Good "Git installed"}else{Warn "Git setup completed; open a new terminal so PATH refreshes"}}finally{if(Test-Path $tmp){Remove-Item $tmp -Force -ErrorAction SilentlyContinue}}}
+function InstallPackage([string]$Name){switch($Name.ToLowerInvariant()){"dotnet"{InstallDotNet;break}"dotnet-sdk"{InstallDotNet;break}"net"{InstallDotNet;break}"git"{InstallGit;break}"node"{InstallWinget "OpenJS.NodeJS.LTS" "Node.js LTS";break}"nodejs"{InstallWinget "OpenJS.NodeJS.LTS" "Node.js LTS";break}"python"{InstallWinget "Python.Python.3.13" "Python";break}"python3"{InstallWinget "Python.Python.3.13" "Python";break}"vscode"{InstallWinget "Microsoft.VisualStudioCode" "Visual Studio Code";break}"code"{InstallWinget "Microsoft.VisualStudioCode" "Visual Studio Code";break}"7zip"{InstallWinget "7zip.7zip" "7-Zip";break}"powershell"{InstallWinget "Microsoft.PowerShell" "PowerShell 7";break}default{Fail ("Unknown package: "+$Name+". Run og list to see supported packages.")}}}
+function DownloadFile{if(-not $Url){Fail "Usage: og download -Url URL -Output FILE"};if(-not $Output){Fail "Supply -Output FILE"};$uri=$null;if(-not[Uri]::TryCreate($Url,[UriKind]::Absolute,[ref]$uri)){Fail "Invalid URL"};if($uri.Scheme -notin @("https","http")){Fail "Only HTTP and HTTPS are supported"};if($Sha256 -and $Sha256 -notmatch "^[a-fA-F0-9]{64}$"){Fail "SHA-256 must contain 64 hexadecimal characters"};$dest=[IO.Path]::GetFullPath($Output);if((Test-Path $dest)-and(-not $Force)){Fail "Destination exists. Add -Force to replace it"};$parent=[IO.Path]::GetDirectoryName($dest);if(-not(Test-Path $parent)){New-Item -ItemType Directory -Path $parent -Force|Out-Null};$tmp=$dest+"."+[guid]::NewGuid().ToString("N")+".part";try{Say ("Downloading "+$uri.Host);Invoke-WebRequest -Uri $Url -OutFile $tmp -UseBasicParsing;if((Get-Item $tmp).Length -eq 0){Fail "Downloaded file is empty"};$hash=(Get-FileHash $tmp -Algorithm SHA256).Hash.ToLowerInvariant();if($Sha256){if($hash -ne $Sha256.ToLowerInvariant()){Fail "SHA-256 mismatch; file rejected"};Good "SHA-256 verified"}else{Warn "No checksum provided; publisher integrity is not verified"};if(Test-Path $dest){Remove-Item $dest -Force};Move-Item $tmp $dest;Good ("Saved "+$dest)}finally{if(Test-Path $tmp){Remove-Item $tmp -Force -ErrorAction SilentlyContinue}}}
+function HelpText{Write-Host "";Write-Host ("OVERGIT "+$script:OGVersion) -ForegroundColor White;Write-Host "og install dotnet|git|node|python|vscode|7zip|powershell";Write-Host "og list";Write-Host "og download -Url URL -Output FILE [-Sha256 HASH] [-Force]";Write-Host "og doctor";Write-Host "og version";Write-Host ""}
+function ListPackages{$rows=@([pscustomobject]@{Name="dotnet";Info=".NET SDK (LTS), official Microsoft installer"},[pscustomobject]@{Name="git";Info="Git for Windows, winget or signed official installer"},[pscustomobject]@{Name="node";Info="Node.js LTS via winget"},[pscustomobject]@{Name="python";Info="Python via winget"},[pscustomobject]@{Name="vscode";Info="Visual Studio Code via winget"},[pscustomobject]@{Name="7zip";Info="7-Zip via winget"},[pscustomobject]@{Name="powershell";Info="PowerShell 7 via winget"});$rows|Format-Table -AutoSize}
+function Doctor{Write-Host ("OverGit "+$script:OGVersion);Write-Host ("PowerShell "+$PSVersionTable.PSVersion);Write-Host ("Log: "+(Join-Path $script:OGLog "overgit.log"));foreach($n in @("og","dotnet","git","node","npm","python","code","winget")){$c=Get-Command $n -ErrorAction SilentlyContinue;if($c){Good ($n+" -> "+$c.Source)}else{Warn ($n+" not found on PATH")}}}
 SetTls
-try {
- switch ($Command.ToLowerInvariant()) {
-  { $_ -in @("help","-h","--help") } { ShowHelp; break }
-  { $_ -in @("version","--version") } { Write-Host "OverGit $script:OGVersion"; break }
-  "list" { ShowList; break }
-  "install" { if (-not $Package) { Fail "Choose a package name after install." }; InstallPackage $Package; break }
-  "download" { DownloadFile; break }
-  "doctor" { ShowDoctor; break }
-  default { Fail "Unknown command. Run og help." }
- }
-} catch { Write-Host ("[ERROR] " + $_.Exception.Message) -ForegroundColor Red; exit 1 }
+try{switch($Command.ToLowerInvariant()){"help"{HelpText;break}"-h"{HelpText;break}"--help"{HelpText;break}"version"{Write-Host ("OverGit "+$script:OGVersion);break}"list"{ListPackages;break}"install"{if(-not $Package){Fail "Usage: og install PACKAGE"};InstallPackage $Package;break}"download"{DownloadFile;break}"doctor"{Doctor;break}default{Fail ("Unknown command "+$Command+". Run og help")}}}catch{Write-Host ("[ERROR] "+$_.Exception.Message) -ForegroundColor Red;Write-Host ("Log file: "+(Join-Path $script:OGLog "overgit.log")) -ForegroundColor DarkGray;exit 1}
