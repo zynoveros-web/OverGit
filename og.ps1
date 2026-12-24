@@ -6,11 +6,13 @@ param(
  [string]$Url, [string]$Output, [string]$Sha256, [string]$Source, [switch]$Force
 )
 $ErrorActionPreference="Stop"
-$script:OGVersion="0.5.0"
+$script:OGVersion="0.6.0"
 $script:OGRoot=Join-Path $env:LOCALAPPDATA "OverGit"
 $script:OGTools=Join-Path $script:OGRoot "tools"
 $script:OGLog=Join-Path $script:OGRoot "logs"
 New-Item -ItemType Directory -Path $script:OGLog -Force | Out-Null
+$discovery=Join-Path $PSScriptRoot "src\OverGit.Discovery.ps1"
+if(Test-Path -LiteralPath $discovery){. $discovery}else{Write-Warning "Discovery module missing. Re-run setup.ps1 to repair OverGit."}
 function Log([string]$Message){$line="[{0}] {1}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"),$Message;Add-Content -LiteralPath (Join-Path $script:OGLog "overgit.log") -Value $line}
 function Say([string]$Message){Write-Host "[OverGit] $Message" -ForegroundColor Cyan;Log $Message}
 function Good([string]$Message){Write-Host "[  OK  ] $Message" -ForegroundColor Green;Log $Message}
@@ -76,7 +78,7 @@ function InstallPackage([string]$Name,[string]$PreferredSource){
   "code"{InstallWinget "Microsoft.VisualStudioCode" "Visual Studio Code";break}
   "7zip"{InstallWinget "7zip.7zip" "7-Zip";break}
   "powershell"{InstallWinget "Microsoft.PowerShell" "PowerShell 7";break}
-  default{InstallAnyPackage $Name $PreferredSource}
+  default{if($PreferredSource){InstallAnyPackage $Name $PreferredSource}else{InstallOGDiscovered $Name}}
  }
 }
 function DownloadFile{if(-not $Url){Fail "Usage: og download -Url URL -Output FILE"};if(-not $Output){Fail "Supply -Output FILE"};$uri=$null;if(-not [Uri]::TryCreate($Url,[UriKind]::Absolute,[ref]$uri)){Fail "Invalid URL"};if($uri.Scheme -notin @("https","http")){Fail "Only HTTP and HTTPS are supported"};if($Sha256 -and $Sha256 -notmatch "^[a-fA-F0-9]{64}$"){Fail "SHA-256 must contain 64 hexadecimal characters"};$dest=[IO.Path]::GetFullPath($Output);if ((Test-Path $dest) -and (-not $Force)){Fail "Destination exists. Add -Force to replace it"};$parent=[IO.Path]::GetDirectoryName($dest);if(-not(Test-Path $parent)){New-Item -ItemType Directory -Path $parent -Force|Out-Null};$tmp=$dest+"."+[guid]::NewGuid().ToString("N")+".part";try{Say ("Downloading "+$uri.Host);Invoke-WebRequest -Uri $Url -OutFile $tmp -UseBasicParsing;if((Get-Item $tmp).Length -eq 0){Fail "Downloaded file is empty"};$hash=(Get-FileHash $tmp -Algorithm SHA256).Hash.ToLowerInvariant();if($Sha256){if($hash -ne $Sha256.ToLowerInvariant()){Fail "SHA-256 mismatch; file rejected"};Good "SHA-256 verified"}else{Warn "No checksum provided; publisher integrity is not verified"};if(Test-Path $dest){Remove-Item $dest -Force};Move-Item $tmp $dest;Good ("Saved "+$dest)}finally{if(Test-Path $tmp){Remove-Item $tmp -Force -ErrorAction SilentlyContinue}}}
@@ -91,7 +93,9 @@ function SearchPackage([string]$Name){
 function HelpText{
  Write-Host ""
  Write-Host ("OVERGIT "+$script:OGVersion) -ForegroundColor White
- Write-Host "og install PACKAGE [-Source winget|choco|scoop]"
+ Write-Host "og install PACKAGE|GITHUB-URL|DOWNLOAD-URL [-Source winget|choco|scoop]"
+ Write-Host "og upgrade PACKAGE"
+ Write-Host "og upgrade --all"
  Write-Host "og search PACKAGE"
  Write-Host "og list"
  Write-Host "og download -Url URL -Output FILE [-Sha256 HASH] [-Force]"
@@ -115,5 +119,5 @@ function Doctor{
  foreach($n in @("og","dotnet","git","node","npm","python","code","winget","choco","scoop")){$c=Get-Command $n -ErrorAction SilentlyContinue;if($c){Good ($n+" -> "+$c.Source)}else{Warn ($n+" not found on PATH")}}
 }
 SetTls
-try{switch($Command.ToLowerInvariant()){"help"{HelpText;break}"-h"{HelpText;break}"--help"{HelpText;break}"version"{Write-Host ("OverGit "+$script:OGVersion);break}"list"{ListPackages;break}"search"{SearchPackage $Package;break}"install"{if(-not $Package){Fail "Usage: og install PACKAGE"};InstallPackage $Package $Source;break}"download"{DownloadFile;break}"doctor"{Doctor;break}default{Fail ("Unknown command "+$Command+". Run og help")}}}catch{Write-Host ("[ERROR] "+$_.Exception.Message) -ForegroundColor Red;Write-Host ("Log file: "+(Join-Path $script:OGLog "overgit.log")) -ForegroundColor DarkGray;exit 1}
+try{switch($Command.ToLowerInvariant()){"help"{HelpText;break}"-h"{HelpText;break}"--help"{HelpText;break}"version"{Write-Host ("OverGit "+$script:OGVersion);break}"list"{ListPackages;break}"search"{SearchPackage $Package;break}"install"{if(-not $Package){Fail "Usage: og install PACKAGE"};InstallPackage $Package $Source;break}"upgrade"{if(-not $Package){$Package="--all"};$w=GetWinget;if(-not $w){Fail "winget is required for upgrade commands"};if($Package -eq "--all"){& $w upgrade --all --silent --accept-package-agreements --accept-source-agreements}else{& $w upgrade --id $Package --exact --silent --accept-package-agreements --accept-source-agreements};if($LASTEXITCODE -ne 0){Fail ("Upgrade failed with exit code "+$LASTEXITCODE)};RefreshPath;Good "Upgrade command completed";break}"download"{DownloadFile;break}"doctor"{Doctor;break}default{Fail ("Unknown command "+$Command+". Run og help")}}}catch{Write-Host ("[ERROR] "+$_.Exception.Message) -ForegroundColor Red;Write-Host ("Log file: "+(Join-Path $script:OGLog "overgit.log")) -ForegroundColor DarkGray;exit 1}
 
