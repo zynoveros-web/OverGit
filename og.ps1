@@ -1,4 +1,4 @@
-# OverGit 0.4.0 - Windows PowerShell 5.1+
+# OverGit 0.6.0 - Windows PowerShell 5.1+
 [CmdletBinding()]
 param(
  [Parameter(Position=0)][string]$Command="help",
