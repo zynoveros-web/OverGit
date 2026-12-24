@@ -36,7 +36,7 @@ function GetPackageManagers{
  $found=@()
  if(GetWinget){$found+="winget"}
  if(Get-Command choco.exe -ErrorAction SilentlyContinue){$found+="choco"}
- if(Get-Command scoop.ps1 -ErrorAction SilentlyContinue -or Get-Command scoop -ErrorAction SilentlyContinue){$found+="scoop"}
+ if((Get-Command scoop.ps1 -ErrorAction SilentlyContinue) -or (Get-Command scoop -ErrorAction SilentlyContinue)){$found+="scoop"}
  return ,$found
 }
 function InstallAnyPackage([string]$Name,[string]$PreferredSource){
