@@ -60,6 +60,6 @@ HTTPS is recommended. Without a checksum, publisher integrity is not independent
 
 ## Current limitations
 
-OverGit 0.3.0 is Windows-first. The package catalog is explicit: arbitrary URLs can be downloaded, but software installation requires a trusted package source and known installer method. Most catalog packages currently use winget; .NET uses Microsoft's official installer script. This release has not yet been runtime-tested on Windows, so it needs testing on clean Windows 10/11 machines before being called production-ready.
+OverGit 0.3.1 is Windows-first. The package catalog is explicit: arbitrary URLs can be downloaded, but software installation requires a trusted package source and known installer method. Most catalog packages currently use winget; .NET uses Microsoft's official installer script. This release has not yet been runtime-tested on Windows, so it needs testing on clean Windows 10/11 machines before being called production-ready.
 
 [Repository](https://github.com/zynoveros-web/OverGit)
