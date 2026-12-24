@@ -1,4 +1,4 @@
-# OverGit 0.6.0 - Windows PowerShell 5.1+
+# OverGit 0.7.0 - Windows PowerShell 5.1+
 [CmdletBinding()]
 param(
  [Parameter(Position=0)][string]$Command="help",
@@ -93,7 +93,7 @@ function SearchPackage([string]$Name){
 function HelpText{
  Write-Host ""
  Write-Host ("OVERGIT "+$script:OGVersion) -ForegroundColor White
- Write-Host "og install PACKAGE|GITHUB-URL|DOWNLOAD-URL [-Source winget|choco|scoop]"
+ Write-Host "og install PACKAGE|GITHUB-URL|INSTALLER-URL [-Source winget|choco|scoop]"
  Write-Host "og upgrade PACKAGE"
  Write-Host "og upgrade --all"
  Write-Host "og search PACKAGE"
