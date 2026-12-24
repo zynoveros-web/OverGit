@@ -3,55 +3,50 @@
 <p align="center">
   <img src="assets/overgit-icon.svg" alt="OverGit OG logo" width="160">
 </p>
+<p align="center"><strong>Download. Install. More.</strong></p>
 
-<p align="center"><strong>One installer. A universe of tools.</strong></p>
-
-OverGit bootstraps developer tools directly from official distribution sources. The first release targets Windows and runs on built-in Windows PowerShell 5.1. It does not require Node.js, npm, Git, or a third-party package manager to run.
-
-## Requirements
-- Windows 10 or later
-- Windows PowerShell 5.1
-- Internet connection
-- Administrator rights for machine-wide installers such as the Node.js MSI
+OverGit is a standalone Windows installer and file downloader. It starts with built-in Windows PowerShell 5.1, so it does not require Node.js, npm, Git, or another package manager to run.
 
 ## Quick start
 
-Download overgit.ps1, open PowerShell in its folder, and run:
+Download `overgit.ps1`, open PowerShell in its folder, and run:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\overgit.ps1 help
-powershell -NoProfile -ExecutionPolicy Bypass -File .\overgit.ps1 list
-powershell -NoProfile -ExecutionPolicy Bypass -File .\overgit.ps1 install node
-powershell -NoProfile -ExecutionPolicy Bypass -File .\overgit.ps1 install npm
-powershell -NoProfile -ExecutionPolicy Bypass -File .\overgit.ps1 install git
+.\overgit.ps1 help
+.\overgit.ps1 list
+.\overgit.ps1 install node
+.\overgit.ps1 install git
 ```
 
-OverGit downloads from official Node.js and Git for Windows endpoints. It verifies SHA-256 checksums when publisher metadata is available and runs installers quietly.
+## Download a file from a URL
 
-**npm note:** npm is distributed with Node.js. The npm install command ensures Node.js LTS is installed, which includes npm. npm cannot run without the Node.js runtime.
+```powershell
+.\overgit.ps1 download -Url "https://example.com/archive.zip" -OutputPath ".\archive.zip"
+```
 
-Open a new terminal after installation to refresh PATH. Verify with node --version, npm --version, and git --version.
+Verify a publisher-provided SHA-256 checksum:
 
-## Commands
+```powershell
+.\overgit.ps1 download -Url "https://example.com/tool.zip" -OutputPath ".\tool.zip" -Sha256 "64_HEX_CHARACTERS_HERE"
+```
+
+Use `-Force` only when you intentionally want to replace an existing destination file. OverGit downloads to a temporary file first, checks it, and then moves it into place. It never runs arbitrary downloaded files automatically.
+
+**Security:** HTTPS is recommended. HTTP URLs are allowed but produce a warning because they do not protect the download from modification in transit. If no checksum is supplied, OverGit reports that integrity was not independently verified.
+
+## Install developer tools
 
 | Command | Description |
 | --- | --- |
-| help | Show usage |
-| list | List supported tools and detected status |
-| install <tool> | Download and install a tool |
-| version | Show OverGit version |
+| `.\overgit.ps1 install node` | Install latest Node.js LTS |
+| `.\overgit.ps1 install npm` | Ensure Node.js is installed (npm is bundled) |
+| `.\overgit.ps1 install git` | Install Git for Windows |
+| `.\overgit.ps1 download ...` | Download a file from an HTTP(S) URL |
 
-Supported in 0.1.0: node, npm, git.
-
-## Security
-- Downloads use official publisher-controlled endpoints.
-- Node.js downloads are checked against the official SHA-256 manifest.
-- Git downloads are checked against the SHA-256 digest returned by GitHub's official release API when available.
-- OverGit does not execute arbitrary package scripts or accept user-provided download URLs.
-- Review source code before running it.
+Node.js downloads are checked against the official SHA-256 manifest. Git downloads are checked against the SHA-256 digest returned by GitHub's release API when available. Machine-wide installers may require administrator rights.
 
 ## Current scope
 
-OverGit 0.1.0 is a Windows-first bootstrapper, not yet a universal package manager. Linux/macOS support, pinned versions, uninstall, upgrade, and a larger verified catalog are planned.
+OverGit 0.2.0 is Windows-first. A graphical app, signed catalog, version pinning, upgrades, uninstall, resumable downloads, and Linux/macOS support are future milestones. This release has not yet been runtime-tested on Windows; review the script before running it.
 
 [GitHub repository](https://github.com/zynoveros-web/OverGit)
