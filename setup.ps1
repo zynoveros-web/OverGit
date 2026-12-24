@@ -1,4 +1,4 @@
-# OverGit bootstrapper 0.6.0
+# OverGit bootstrapper 0.7.0
 $ErrorActionPreference="Stop"
 try{[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12}catch{}
 $base="https://raw.githubusercontent.com/zynoveros-web/OverGit/main"
