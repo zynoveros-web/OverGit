@@ -2,6 +2,7 @@
 # irm https://raw.githubusercontent.com/zynoveros-web/OverGit/main/setup.ps1 | iex
 $ErrorActionPreference="Stop"
 $base="https://raw.githubusercontent.com/zynoveros-web/OverGit/main"
+try{[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12}catch{}
 $ogRoot=Join-Path $env:LOCALAPPDATA "OverGit"
 $bin=Join-Path $ogRoot "bin"
 New-Item -ItemType Directory -Path $bin -Force|Out-Null
