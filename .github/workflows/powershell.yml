@@ -1,0 +1,36 @@
+name: PowerShell validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  windows-powershell:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse PowerShell scripts
+        shell: pwsh
+        run: |
+          $files = @("og.ps1", "setup.ps1", "overgit.ps1")
+          foreach ($file in $files) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD $file), [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) {
+              $errors | ForEach-Object { Write-Error "$file : $($_.Message) at $($_.Extent.StartLineNumber):$($_.Extent.StartColumnNumber)" }
+              throw "PowerShell parser errors found in $file"
+            }
+            Write-Host "Parsed $file successfully"
+          }
+      - name: Smoke test CLI
+        shell: powershell
+        run: |
+          & .\og.ps1 version
+          if ($LASTEXITCODE -ne 0) { throw "version command failed" }
+          & .\og.ps1 help
+          if ($LASTEXITCODE -ne 0) { throw "help command failed" }
+          & .\og.ps1 list
+          if ($LASTEXITCODE -ne 0) { throw "list command failed" }
