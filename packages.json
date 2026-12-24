@@ -1,6 +1,6 @@
 {
   "name": "OverGit",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "platform": "windows",
   "command": "og",
   "bootstrap": "setup.ps1",
@@ -94,6 +94,8 @@
       "wingetPackage": "og upgrade PACKAGE_ID",
       "allWingetPackages": "og upgrade --all",
       "githubReleaseTracking": "planned"
-    }
+    },
+    "installation": "Run signed MSI/EXE installers; wait for completion; check Windows uninstall registry",
+    "archivePolicy": "Do not report ZIP/source archives as installed applications"
   }
 }
